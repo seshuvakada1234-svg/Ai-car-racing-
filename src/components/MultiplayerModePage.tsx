@@ -16,6 +16,18 @@ export const MultiplayerModePage: React.FC = () => {
     navigate("/login");
   };
 
+  if (supportsAndroidLanHost()) return (
+    <main className="h-[100dvh] overflow-y-auto bg-slate-950 text-white px-4 py-2" style={{paddingTop:"max(8px, env(safe-area-inset-top))",paddingBottom:"max(8px, env(safe-area-inset-bottom))"}}>
+      <div className="max-w-4xl mx-auto flex flex-col gap-3">
+        <header className="flex items-center gap-3"><button onClick={()=>navigate("/garage")} className="min-h-[40px] px-3 rounded-lg border border-slate-700 text-xs">Back</button><h1 className="text-xl font-black">MULTIPLAYER</h1></header>
+        <div className="grid grid-cols-2 gap-3">
+          <button onClick={goOnline} className="min-h-[120px] text-left rounded-xl border border-cyan-500/40 bg-cyan-950/30 p-4 flex flex-col gap-2"><Globe2 className="w-6 h-6 text-cyan-300"/><strong className="text-lg">ONLINE</strong><span className="text-xs text-slate-300">Race over the internet · Sign in required</span></button>
+          <button onClick={()=>navigate("/lan")} className="min-h-[120px] text-left rounded-xl border border-emerald-500/40 bg-emerald-950/30 p-4 flex flex-col gap-2"><Wifi className="w-6 h-6 text-emerald-300"/><strong className="text-lg">LOCAL WI-FI</strong><span className="text-xs text-slate-300">Race with nearby friends · No login</span></button>
+        </div>
+      </div>
+    </main>
+  );
+
   return (
     <div className="min-h-screen bg-slate-950 text-white px-6 py-8 md:px-10">
       <div className="max-w-4xl mx-auto space-y-6">
