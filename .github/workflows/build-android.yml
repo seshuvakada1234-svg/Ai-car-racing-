@@ -12,6 +12,7 @@ on:
 jobs:
   build-android-apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     permissions:
       contents: read
     env:
@@ -44,11 +45,22 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Package Android-only offline map and car assets
-        run: python3 scripts/prepare-android-offline-assets.py
+      - name: Build Android client only
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          set -o pipefail
+          free -h
+          df -h .
+          npx --no-install vite build --debug 2>&1 | tee android-web-build.log
+          test -f dist/index.html
 
-      - name: Build web application
-        run: npm run build
+      - name: Package Android-only offline map and car assets
+        run: |
+          python3 scripts/prepare-android-offline-assets.py
+          mkdir -p dist/assets
+          cp -a public/assets/offline dist/assets/
+          cp public/assets/racing2.glb dist/assets/racing2.glb
 
       - name: Detect Capacitor setup
         id: capacitor
@@ -106,6 +118,7 @@ jobs:
         with:
           name: android-build-logs
           path: |
+            android-web-build.log
             android-build.log
             android/app/build/reports/**
             android/build/reports/**
