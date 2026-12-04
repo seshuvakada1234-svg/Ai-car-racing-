@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { AlertCircle, ArrowRight, Router, Wifi } from "lucide-react";
+import { AlertCircle, ArrowRight, RefreshCw, Router, Wifi } from "lucide-react";
 import { createLanRoom, fetchLanHostInfo, joinLanRoom, normalizeLanBaseUrl } from "../lan/lanApi";
+import { discoverAndroidLanRooms, startAndroidLanHost, supportsAndroidLanHost, type NearbyLanRoom } from "../lan/androidLanHost";
 import { loadLanBaseUrl, loadLanGuestName, saveLanBaseUrl, saveLanGuestName, saveLanSession } from "../lan/localGuest";
 
 export const LanModePage: React.FC = () => {
@@ -23,6 +24,9 @@ export const LanModePage: React.FC = () => {
 
   const [busyAction, setBusyAction] = useState<"host" | "join" | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [nearbyRooms, setNearbyRooms] = useState<NearbyLanRoom[]>([]);
+  const [discovering, setDiscovering] = useState(false);
+  const androidHost = supportsAndroidLanHost();
 
   useEffect(() => {
     saveLanGuestName(playerName);
@@ -32,6 +36,10 @@ export const LanModePage: React.FC = () => {
     const run = async () => {
       setHostInfoLoading(true);
       setHostInfoError(null);
+      if (androidHost) {
+        setHostInfoLoading(false);
+        return;
+      }
       try {
         const info = await fetchLanHostInfo(defaultBaseUrl);
         setHostInfo({ hostIps: info.hostIps, suggestedUrls: info.suggestedUrls });
@@ -43,14 +51,40 @@ export const LanModePage: React.FC = () => {
     };
 
     run();
-  }, [defaultBaseUrl]);
+  }, [defaultBaseUrl, androidHost]);
+
+  const discoverNearby = async () => {
+    if (!androidHost) return;
+    setDiscovering(true);
+    setActionError(null);
+    try {
+      setNearbyRooms(await discoverAndroidLanRooms());
+    } catch (err: any) {
+      setActionError(err?.message || "Could not discover nearby LAN rooms.");
+    } finally {
+      setDiscovering(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!androidHost) return;
+    void discoverNearby();
+    // Do not continuously scan/bind UDP sockets while racing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [androidHost]);
 
   const handleHostCreate = async () => {
     setActionError(null);
     setBusyAction("host");
 
     try {
-      const base = normalizeLanBaseUrl(hostBaseUrl || defaultBaseUrl);
+      let base = normalizeLanBaseUrl(hostBaseUrl || defaultBaseUrl);
+      if (androidHost) {
+        const started = await startAndroidLanHost();
+        base = started.baseUrl;
+        setHostBaseUrl(base);
+        setHostInfo({ hostIps: started.addresses, suggestedUrls: started.addresses });
+      }
       const result = await createLanRoom(base, playerName || "LAN Host", 6);
       saveLanBaseUrl(base);
       saveLanSession(result.session);
@@ -62,15 +96,17 @@ export const LanModePage: React.FC = () => {
     }
   };
 
-  const handleJoin = async () => {
+  const handleJoin = async (selected?: NearbyLanRoom) => {
     setActionError(null);
     setBusyAction("join");
 
     try {
-      const roomCode = joinRoomCode.toUpperCase().trim();
+      const roomCode = (selected?.roomCode || joinRoomCode).toUpperCase().trim();
       if (!roomCode) throw new Error("Enter a LAN room code.");
 
-      const base = normalizeLanBaseUrl(joinBaseUrl);
+      const base = selected
+        ? normalizeLanBaseUrl(`http://${selected.host}:${selected.port}`)
+        : normalizeLanBaseUrl(joinBaseUrl);
       const result = await joinLanRoom(base, roomCode, playerName || "LAN Racer");
       saveLanBaseUrl(base);
       saveLanSession(result.session);
@@ -88,7 +124,9 @@ export const LanModePage: React.FC = () => {
         <div className="space-y-2">
           <h1 className="text-3xl font-black tracking-tight">Offline LAN Multiplayer</h1>
           <p className="text-sm text-slate-400">
-            Host on Windows and join from nearby devices on the same Wi-Fi/mobile hotspot. No cloud services required.
+            {androidHost
+              ? "Host on this Android phone or discover nearby games over Wi-Fi/hotspot. Mobile data is not needed."
+              : "Host on a local computer and join from devices on the same Wi-Fi/hotspot. No cloud services required."}
           </p>
         </div>
 
@@ -122,10 +160,11 @@ export const LanModePage: React.FC = () => {
             <div className="space-y-2">
               <label className="text-xs uppercase tracking-wide text-slate-400">Host Server URL</label>
               <input
+                disabled={androidHost}
                 value={hostBaseUrl}
                 onChange={(e) => setHostBaseUrl(e.target.value)}
                 className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm"
-                placeholder="http://192.168.1.10:3000"
+                placeholder={androidHost ? "Automatically starts on this phone" : "http://192.168.1.10:3000"}
               />
             </div>
 
@@ -134,11 +173,11 @@ export const LanModePage: React.FC = () => {
               disabled={busyAction !== null}
               className="w-full rounded-2xl py-3 text-xs font-black uppercase tracking-wider bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 cursor-pointer"
             >
-              {busyAction === "host" ? "Creating Room..." : "Create LAN Room"}
+              {busyAction === "host" ? "Creating Room..." : androidHost ? "Create Room on This Phone" : "Create LAN Room"}
             </button>
 
             <div className="text-xs text-slate-300 space-y-1">
-              <div className="font-semibold text-slate-200">Share These Host IPs:</div>
+              <div className="font-semibold text-slate-200">Friends connect using one of these host URLs:</div>
               {hostInfoLoading && <div className="text-slate-400">Detecting LAN IP...</div>}
               {hostInfoError && <div className="text-red-300">{hostInfoError}</div>}
               {!hostInfoLoading && !hostInfoError && hostInfo?.suggestedUrls?.length ? (
@@ -154,12 +193,12 @@ export const LanModePage: React.FC = () => {
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs uppercase tracking-wide text-slate-400">Host URL</label>
+              <label className="text-xs uppercase tracking-wide text-slate-400">Host URL (manual fallback)</label>
               <input
                 value={joinBaseUrl}
                 onChange={(e) => setJoinBaseUrl(e.target.value)}
                 className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm"
-                placeholder="http://192.168.1.10:3000"
+                placeholder={androidHost ? "http://192.168.43.1:37655" : "http://192.168.1.10:3000"}
               />
             </div>
 
@@ -174,12 +213,32 @@ export const LanModePage: React.FC = () => {
             </div>
 
             <button
-              onClick={handleJoin}
+              onClick={() => void handleJoin()}
               disabled={busyAction !== null}
               className="w-full rounded-2xl py-3 text-xs font-black uppercase tracking-wider bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 cursor-pointer"
             >
               {busyAction === "join" ? "Joining..." : "Join LAN Room"}
             </button>
+            {androidHost && (
+              <div className="space-y-3 border-t border-cyan-700/30 pt-4">
+                <button type="button" onClick={() => void discoverNearby()} disabled={discovering || busyAction !== null}
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl border border-cyan-500/40 px-4 py-3 text-xs font-black uppercase tracking-wider text-cyan-200 disabled:opacity-50">
+                  <RefreshCw className={`h-4 w-4 ${discovering ? "animate-spin" : ""}`} />
+                  {discovering ? "Finding Nearby Rooms..." : "Find Nearby Rooms"}
+                </button>
+                {!discovering && nearbyRooms.length === 0 && (
+                  <p className="text-xs text-slate-400">No rooms found yet. Connect to the host hotspot and scan again, or enter the host IP and room code above.</p>
+                )}
+                {nearbyRooms.map((nearby) => (
+                  <button type="button" key={`${nearby.host}:${nearby.roomCode}`}
+                    disabled={busyAction !== null} onClick={() => void handleJoin(nearby)}
+                    className="flex w-full items-center justify-between rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-left text-xs disabled:opacity-50">
+                    <span><strong>{nearby.roomCode}</strong><span className="block text-slate-400">{nearby.host} · {nearby.playerCount}/{nearby.maxPlayers} players</span></span>
+                    <span className="font-bold text-cyan-300">Join</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
