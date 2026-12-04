@@ -15,7 +15,7 @@ export const LanModePage: React.FC = () => {
 
   const [playerName, setPlayerName] = useState(loadLanGuestName());
   const [hostBaseUrl, setHostBaseUrl] = useState(loadLanBaseUrl() || defaultBaseUrl);
-  const [joinBaseUrl, setJoinBaseUrl] = useState(loadLanBaseUrl() || "");
+  const [joinBaseUrl, setJoinBaseUrl] = useState(() => { const saved = loadLanBaseUrl() || ""; return /^(https?:\/\/)?(localhost|127\.\d+\.\d+\.\d+)([:/]|$)/i.test(saved) ? "" : saved; });
   const [joinRoomCode, setJoinRoomCode] = useState("");
 
   const [hostInfoLoading, setHostInfoLoading] = useState(false);
@@ -87,7 +87,7 @@ export const LanModePage: React.FC = () => {
         setHostInfo({ hostIps: started.addresses, suggestedUrls: started.addresses });
       }
       const result = await createLanRoom(base, playerName || "LAN Host", 6);
-      saveLanBaseUrl(base);
+      if (!androidHost) saveLanBaseUrl(base);
       saveLanSession(result.session);
       navigate(`/lan/room/${result.room.roomCode}`);
     } catch (err: any) {
@@ -108,6 +108,7 @@ export const LanModePage: React.FC = () => {
       const base = selected
         ? normalizeLanBaseUrl(`http://${selected.host}:${selected.port}`)
         : normalizeLanBaseUrl(joinBaseUrl);
+      if (androidHost && (!selected && !joinBaseUrl.trim() || /^(https?:\/\/)?(localhost|127\.\d+\.\d+\.\d+)([:/]|$)/i.test(base))) throw new Error("Enter the host phone Wi-Fi IP shown in its lobby, not localhost.");
       const result = await joinLanRoom(base, roomCode, playerName || "LAN Racer");
       saveLanBaseUrl(base);
       saveLanSession(result.session);
@@ -137,7 +138,7 @@ export const LanModePage: React.FC = () => {
           <section className="border border-cyan-500/30 bg-cyan-950/20 rounded-xl p-3 flex flex-col gap-2">
             <h2 className="flex items-center gap-2 font-bold text-sm"><Wifi className="w-5 h-5 text-cyan-300"/> Nearby games</h2>
             <button disabled={discovering||busyAction!==null} onClick={()=>void discoverNearby()} className="min-h-[44px] rounded-lg bg-cyan-700 font-black text-sm disabled:opacity-50">{discovering?"Scanning…":"FIND ROOMS"}</button>
-            {!discovering && nearbyRooms.length===0 && <p className="text-xs text-slate-400">Connect to the same Wi-Fi or hotspot.</p>}
+            {!discovering && nearbyRooms.length===0 && <p className="text-xs text-slate-400">No rooms found. Connect to the host hotspot, then scan again.</p>}
             <div className="max-h-24 overflow-y-auto space-y-1">{nearbyRooms.map(room=><button key={room.host+room.roomCode} disabled={busyAction!==null} onClick={()=>void handleJoin(room)} className="w-full min-h-[40px] rounded-lg bg-slate-900 px-2 text-xs flex items-center justify-between"><span>{room.roomCode} · {room.playerCount}/{room.maxPlayers}</span><strong>JOIN</strong></button>)}</div>
             <button onClick={()=>setManualJoin(v=>!v)} className="text-xs text-cyan-300 min-h-[32px]">{manualJoin?"Hide manual join":"Manual join"}</button>
           </section>

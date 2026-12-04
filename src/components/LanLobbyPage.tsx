@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { AlertCircle, Copy, Play, RefreshCw, Users } from "lucide-react";
-import { fetchLanRoom, leaveLanRoom, reconnectLanSession, setLanReady, startLanRace } from "../lan/lanApi";
+import { fetchLanHostInfo, fetchLanRoom, leaveLanRoom, reconnectLanSession, setLanReady, startLanRace } from "../lan/lanApi";
 import { clearLanSession, loadLanSession, saveLanSession } from "../lan/localGuest";
 import { LanRoom, LanSession } from "../lan/types";
 
@@ -38,6 +38,18 @@ export const LanLobbyPage: React.FC = () => {
   }, [room]);
 
   const isHost = !!session?.isHost;
+  const [shareUrls, setShareUrls] = useState<string[]>([]);
+  const localHost = isHost && /^http:\/\/127\.0\.0\.1:/.test(session?.baseUrl || "");
+  useEffect(() => {
+    if (!localHost || !session) return;
+    let active = true;
+    const refresh = async () => {
+      try { const info = await fetchLanHostInfo(session.baseUrl); if (active) setShareUrls(info.suggestedUrls.filter(url => !/localhost|127\.0\.0\.1/.test(url))); } catch { if (active) setShareUrls([]); }
+    };
+    void refresh();
+    const timer = window.setInterval(refresh, 3000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [localHost, session?.baseUrl]);
 
   useEffect(() => {
     if (!normalizedCode) {
@@ -203,7 +215,7 @@ export const LanLobbyPage: React.FC = () => {
         <div className="flex flex-wrap justify-between items-center gap-4">
           <div>
             <h1 className="text-3xl font-black tracking-tight">LAN Room {normalizedCode}</h1>
-            <p className="text-sm text-slate-400">Host URL: {session?.baseUrl}</p>
+            <p className="text-sm text-slate-400">{localHost ? (shareUrls.length ? `Join using: ${shareUrls.join(" · ")}` : "Turn on hotspot or connect to Wi-Fi to get a shareable IP.") : `Host URL: ${session?.baseUrl}`}</p>
           </div>
 
           <button
