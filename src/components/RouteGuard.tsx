@@ -1,3 +1,4 @@
+import { isPackagedAndroid } from "../services/assetCdn";
 import React from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth, UserRole } from "../contexts/AuthContext";
@@ -6,11 +7,14 @@ import { Compass } from "lucide-react";
 interface ProtectedRouteProps {
   children: React.ReactNode;
   allowedRoles?: UserRole[];
+  allowAndroidGuest?: boolean;
 }
 
-export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowedRoles }) => {
+export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowedRoles, allowAndroidGuest }) => {
   const { user, profile, loading } = useAuth();
   const location = useLocation();
+
+  if (allowAndroidGuest && isPackagedAndroid()) return <>{children}</>;
 
   if (loading) {
     return (
