@@ -1,5 +1,3 @@
-import { Capacitor } from "@capacitor/core";
-
 /**
  * Resolves a Lovable asset URL to an absolute CDN URL so it works on any host
  * (Vercel, custom domains, etc.) — not just the Lovable preview/published origin.
@@ -12,7 +10,8 @@ export const LOVABLE_ASSET_ORIGIN = "https://4b7da1fe-c92c-4725-9976-10cbed037eb
 export const R2_ASSET_ORIGIN = "https://pub-a248afed72844944a7565dc9cbaacbb0.r2.dev";
 
 export function isPackagedAndroid(): boolean {
-  return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
+  const native = (globalThis as { Capacitor?: { isNativePlatform?: () => boolean; getPlatform?: () => string } }).Capacitor;
+  return native?.isNativePlatform?.() === true && native?.getPlatform?.() === "android";
 }
 
 /** Native APK assets only. Website/CDN URLs are kept byte-for-byte identical. */
