@@ -4,7 +4,7 @@ import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { StorageManager } from "./StorageManager";
 import { DownloadManager, DownloadProgress } from "./DownloadManager";
 import { AssetVerifier } from "./AssetVerifier";
-import { resolveAssetUrl } from "./assetCdn";
+import { resolveAssetUrl, resolveDracoDecoderPath } from "./assetCdn";
 
 // 1. Conforming offline installation types and definitions
 export interface AssetInfo {
@@ -133,7 +133,7 @@ export class ThreeAssetLoader {
 
     try {
       const draco = new DRACOLoader();
-      draco.setDecoderPath("https://www.gstatic.com/draco/v1/decoders/");
+      draco.setDecoderPath(resolveDracoDecoderPath("https://www.gstatic.com/draco/v1/decoders/"));
       this.gltfLoader.setDRACOLoader(draco);
       this.dracoLoader = draco;
     } catch (e) {
