@@ -2,6 +2,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import { Wifi, Globe2, ArrowRight } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
+import { supportsAndroidLanHost } from "../lan/androidLanHost";
 
 export const MultiplayerModePage: React.FC = () => {
   const navigate = useNavigate();
@@ -51,8 +52,9 @@ export const MultiplayerModePage: React.FC = () => {
             </div>
             <h2 className="mt-5 text-xl font-black">Offline LAN Multiplayer</h2>
             <p className="mt-2 text-xs text-slate-300 leading-relaxed">
-              Host races on a Windows machine and connect from nearby devices over Wi-Fi or mobile hotspot without cloud
-              dependencies.
+              {supportsAndroidLanHost()
+                ? "Host directly on your Android phone, or find nearby Wi-Fi/hotspot rooms. No internet or cloud server needed."
+                : "Host races on a local computer and join from nearby devices over Wi-Fi/hotspot without cloud dependencies."}
             </p>
           </button>
         </div>
