@@ -36,8 +36,13 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
 
+      # Existing package-lock.json is missing a transitive lru-cache entry.
+      # Normalize the lock on the CI runner before a reproducible clean install.
+      - name: Normalize existing package lock
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --no-audit --no-fund
 
       - name: Package Android-only offline map and car assets
         run: python3 scripts/prepare-android-offline-assets.py
