@@ -4,7 +4,7 @@ import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { CarState } from "../types";
 import { assetManager } from "../services/AssetManager";
 import { applyGltfMaterialFix } from "../utils/gltfMaterialFix";
-import { resolveAssetUrl } from "../services/assetCdn";
+import { resolveAssetUrl, resolveDracoDecoderPath } from "../services/assetCdn";
 
 export class GLTFMaterialsPBRSpecularGlossinessExtension {
   public name = "KHR_materials_pbrSpecularGlossiness";
@@ -470,7 +470,7 @@ export async function loadSpecificCarModel(
 
     const loader = new GLTFLoader();
     const dracoLoader = new DRACOLoader();
-    dracoLoader.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.6/");
+    dracoLoader.setDecoderPath(resolveDracoDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.6/"));
     loader.setDRACOLoader(dracoLoader);
 
     // Register PBR specular glossiness extension support
@@ -613,7 +613,7 @@ export async function loadCarModel(): Promise<THREE.Group> {
 
   const loader = new GLTFLoader();
   const dracoLoader = new DRACOLoader();
-  dracoLoader.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.6/");
+  dracoLoader.setDecoderPath(resolveDracoDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.6/"));
   loader.setDRACOLoader(dracoLoader);
 
   return new Promise<THREE.Group>((resolve, reject) => {
