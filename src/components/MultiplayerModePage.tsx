@@ -61,7 +61,7 @@ export const MultiplayerModePage: React.FC = () => {
 
         <div>
           <button
-            onClick={() => navigate(user && profile ? "/garage" : "/login")}
+            onClick={() => navigate(supportsAndroidLanHost() || (user && profile) ? "/garage" : "/login")}
             className="px-4 py-2 rounded-xl border border-slate-700 text-xs font-bold tracking-wide uppercase text-slate-300 hover:text-white hover:border-slate-500 transition cursor-pointer"
           >
             Back
