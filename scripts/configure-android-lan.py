@@ -49,5 +49,15 @@ if "android:usesCleartextTraffic" in opening:
 else:
     opening = opening.replace("<application", '<application android:usesCleartextTraffic="true"', 1)
 manifest = manifest[:tag.start()] + opening + manifest[tag.end():]
+# Lock the launcher activity before Android displays the first app frame.
+activity = re.search(r'<activity\b[^>]*android:name="(?:\.MainActivity|com\.seshuvakada\.aicaracing\.MainActivity|MainActivity)"[^>]*>', manifest, flags=re.DOTALL)
+if not activity:
+    raise SystemExit("Could not locate MainActivity in Android manifest")
+opening = activity.group()
+if "android:screenOrientation" in opening:
+    opening = re.sub(r'android:screenOrientation="[^"]*"', 'android:screenOrientation="sensorLandscape"', opening)
+else:
+    opening = opening.replace("<activity", '<activity android:screenOrientation="sensorLandscape"', 1)
+manifest = manifest[:activity.start()] + opening + manifest[activity.end():]
 manifest_path.write_text(manifest)
 print("Offline Android LAN server and manifest settings installed")
