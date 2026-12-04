@@ -1,3 +1,4 @@
+import { resolveDracoDecoderPath } from "../services/assetCdn";
 // @ts-nocheck
 /**
  * Racing2World — GLB-ONLY VERSION
@@ -168,7 +169,7 @@ export class Racing2World {
         Racing2World.loadingPromise = (async () => {
           const loader = new GLTFLoader();
           const draco = new DRACOLoader();
-          draco.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.6/");
+          draco.setDecoderPath(resolveDracoDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.6/"));
           loader.setDRACOLoader(draco);
           try {
             const asset = await loadRacingMap((progress) => {
