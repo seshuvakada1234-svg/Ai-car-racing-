@@ -1,3 +1,4 @@
+import { resolveDracoDecoderPath } from "./assetCdn";
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -80,7 +81,7 @@ export async function verifyCar(selectedCar: string, onProgress?: (percent: numb
       const buffer = await blob.arrayBuffer();
       const loader = new GLTFLoader();
       const dracoLoader = new DRACOLoader();
-      dracoLoader.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.6/");
+      dracoLoader.setDecoderPath(resolveDracoDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.6/"));
       loader.setDRACOLoader(dracoLoader);
       loader.register((parser) => new GLTFMaterialsPBRSpecularGlossinessExtension(parser));
 
