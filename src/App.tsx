@@ -1,3 +1,4 @@
+import { isPackagedAndroid } from "./services/assetCdn";
 // @ts-nocheck
 /**
  * @license
@@ -863,7 +864,7 @@ function AppBody() {
     try {
       console.log("Race completed");
       setPhase("completed");
-      if (currentPl) {
+      if (currentPl && (!isPackagedAndroid() || profile)) {
         await addDoc(collection(db, "leaderboards"), {
           playerName: profile?.name || currentPl.name || "Anonymous Racer",
           selectedCar: settings?.selectedCar || "ferrari",
@@ -1033,7 +1034,7 @@ function AppBody() {
         <Route
           path="/garage"
           element={
-            <ProtectedRoute allowedRoles={["user", "admin", "broadcaster"]}>
+            <ProtectedRoute allowAndroidGuest allowedRoles={["user", "admin", "broadcaster"]}>
               <DashboardLayout>
                 <Menu
                   onStartGame={(cfg) => {
@@ -1041,6 +1042,7 @@ function AppBody() {
                     navigate("/race");
                   }}
                   onCreateRoom={async (cfg, activeLiveMode) => {
+                    if (isPackagedAndroid() && !profile) { navigate("/multiplayer-mode"); return; }
                     if (profile?.role === "user") {
                       navigate("/create-room", {
                         state: { selectedCar: cfg.selectedCar, selectedMap: cfg.selectedMap },
@@ -1051,6 +1053,7 @@ function AppBody() {
                     }
                   }}
                   onJoinRoom={(cfg) => {
+                    if (isPackagedAndroid() && !profile) { navigate("/multiplayer-mode"); return; }
                     if (profile?.role === "user") {
                       navigate("/join-room");
                     } else {
@@ -1197,7 +1200,7 @@ function AppBody() {
         <Route
           path="/race"
           element={
-            <ProtectedRoute allowedRoles={["user", "admin", "broadcaster"]}>
+            <ProtectedRoute allowAndroidGuest allowedRoles={["user", "admin", "broadcaster"]}>
               <RacingCanvasUnit
                 settings={settings}
                 phase={phase}
@@ -1299,7 +1302,7 @@ function AppBody() {
                 <Navigate to="/garage" replace />
               )
             ) : (
-              <Navigate to="/login" replace />
+              <Navigate to={isPackagedAndroid() ? "/garage" : "/login"} replace />
             )
           }
         />
