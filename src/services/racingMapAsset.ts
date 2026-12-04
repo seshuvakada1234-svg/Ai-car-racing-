@@ -1,5 +1,5 @@
 import racing2Asset from "../assets/racing2.glb.asset.json";
-import { getAssetProxyUrl, resolveAssetUrl, R2_ASSET_ORIGIN } from "./assetCdn";
+import { getAssetProxyUrl, isPackagedAndroid, resolveAssetUrl, R2_ASSET_ORIGIN } from "./assetCdn";
 import { fetchGlbAsset, validateGlb, type AssetProgress, type GlbAsset } from "./glbAsset";
 
 export const RACING_MAP_URL = import.meta.env?.VITE_RACING_MAP_URL || `${R2_ASSET_ORIGIN}/map/Untitled12.glb`;
@@ -38,11 +38,14 @@ async function readMap(): Promise<GlbAsset> {
 
   const customUrl = !!import.meta.env?.VITE_RACING_MAP_URL;
   const remotes = customUrl ? [RACING_MAP_URL] : [RACING_MAP_URL, resolveAssetUrl(racing2Asset.url)];
-  const asset = await fetchGlbAsset([
-    ...(!customUrl ? ["/assets/racing2.glb"] : []),
-    ...remotes,
-    ...remotes.filter((url) => /^https?:\/\//.test(url)).map((url) => getAssetProxyUrl(url, import.meta.env?.VITE_ASSET_PROXY_URL || undefined)),
-  ], { onProgress: report });
+  const assetSources = isPackagedAndroid()
+    ? ["/assets/racing2.glb"]
+    : [
+        ...(!customUrl ? ["/assets/racing2.glb"] : []),
+        ...remotes,
+        ...remotes.filter((url) => /^https?:\/\//.test(url)).map((url) => getAssetProxyUrl(url, import.meta.env?.VITE_ASSET_PROXY_URL || undefined)),
+      ];
+  const asset = await fetchGlbAsset(assetSources, { onProgress: report });
   if (cache) {
     try {
       await cache.put(RACING_MAP_URL, new Response(asset.buffer, { headers: {
