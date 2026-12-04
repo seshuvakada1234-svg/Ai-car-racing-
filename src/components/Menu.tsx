@@ -1,3 +1,4 @@
+import { isPackagedAndroid } from "../services/assetCdn";
 // @ts-nocheck
 /**
  * @license
@@ -597,6 +598,7 @@ export const Menu: React.FC<MenuProps> = ({ onStartGame, onCreateRoom, onJoinRoo
   };
 
   const handleCreateRoomClick = () => {
+    if (isPackagedAndroid() && !profile) { navigate("/multiplayer-mode"); return; }
     setGeneratedCode("");
     setCreatedRoomName(`${playerName}'s Grid`);
     setMaxPlayers(3);
@@ -628,6 +630,7 @@ export const Menu: React.FC<MenuProps> = ({ onStartGame, onCreateRoom, onJoinRoo
   };
 
   const handleJoinRoomClick = () => {
+    if (isPackagedAndroid() && !profile) { navigate("/multiplayer-mode"); return; }
     setEnteredJoinCode("");
     setJoinError(null);
     setActivePopup("join_room");
