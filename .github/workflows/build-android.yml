@@ -2,6 +2,9 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
   push:
     branches:
       - main
@@ -62,6 +65,10 @@ jobs:
       - name: Sync Capacitor Android
         if: steps.capacitor.outputs.enabled == 'true'
         run: npx cap sync android
+
+      - name: Configure Android offline LAN hosting
+        if: steps.capacitor.outputs.enabled == 'true'
+        run: python3 scripts/configure-android-lan.py
 
       - name: Validate Android project files
         if: steps.capacitor.outputs.enabled == 'true'
