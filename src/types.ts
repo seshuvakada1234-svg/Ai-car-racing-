@@ -110,7 +110,7 @@ export interface GameSettings {
   difficulty: Difficulty;
   carColor: string;
   selectedCar: "ferrari" | "bugatti" | "porsche";
-  selectedMap?: "map1" | "map2";
+  selectedMap?: string;
 }
 
 export type GamePhase = "menu" | "countdown" | "racing" | "completed";

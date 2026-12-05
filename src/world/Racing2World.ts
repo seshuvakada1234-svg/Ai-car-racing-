@@ -127,6 +127,7 @@ export class Racing2World {
   public readyPromise: Promise<Racing2World>;
 
   private overlay: HTMLDivElement | null = null;
+  private overlayAnimationFrameId: number | null = null;
   private trackHelper: TrackGeometryHelper;
   private resolveReady!: (world: Racing2World) => void;
   private rejectReady!: (err: any) => void;

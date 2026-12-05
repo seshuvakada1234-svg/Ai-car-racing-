@@ -7,6 +7,7 @@ import { isPackagedAndroid } from "../services/assetCdn";
 
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import * as THREE from "three";
 import { useAuth } from "../contexts/AuthContext";
 import { collection, onSnapshot } from "firebase/firestore";
@@ -153,13 +154,9 @@ export const Menu: React.FC<MenuProps> = ({ onStartGame, onCreateRoom, onJoinRoo
     const closedNoOpponents = sessionStorage.getItem("room_closed_no_opponents");
     if (closedNoOpponents) {
       sessionStorage.removeItem("room_closed_no_opponents");
-      import("sonner").then(({ toast }) => {
-        toast.error("This multiplayer room is no longer available.", {
-          position: "top-center",
-          duration: 5000,
-        });
-      }).catch((err) => {
-        console.warn("Failed to load sonner toast dynamically", err);
+      toast.error("This multiplayer room is no longer available.", {
+        position: "top-center",
+        duration: 5000,
       });
     }
   }, []);

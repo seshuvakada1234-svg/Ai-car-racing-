@@ -307,8 +307,7 @@ const RacingCanvasUnit: React.FC<RacingCanvasUnitProps> = ({
           fallback={null}
           onError={(error, errorInfo) => {
             console.error("GameOver rendering crashed! Automatically navigating to Garage.", error, errorInfo);
-            setPhase("menu");
-            navigate("/garage");
+            handleHomeMenu();
           }}
         >
           <GameOver
@@ -381,7 +380,7 @@ function AppBody() {
 
   // Game states orchestration
   const [showSplash, setShowSplash] = useState(true);
-  const [phase, setPhase] = useState<GamePhase>("menu");
+  const [phase, setPhase] = useState<GamePhase | "multiplayer_lobby">("menu");
   const [settings, setSettings] = useState<GameSettings | null>(null);
   const [isPaused, setIsPaused] = useState(false);
   const [elapsedTime, setElapsedTime] = useState(0);
@@ -1073,19 +1072,12 @@ function AppBody() {
               <DashboardLayout>
                 {phase === "multiplayer_lobby" && mp.room ? (
                   <LobbyScreen
-                    room={mp.room}
-                    playerId={mp.playerId || ""}
-                    onLeave={() => {
-                      mp.leaveRoom();
-                      setPhase("menu");
-                      navigate("/garage");
+                    onRaceStart={() => {
+                      const activeRoom = mp.room;
+                      const code = activeRoom?.roomCode || activeRoom?.code || activeRoom?.id;
+                      if (code) navigate(`/race/${code}`);
                     }}
-                    onToggleReady={(ready) => {
-                      mp.toggleReady(ready);
-                    }}
-                    onStartNow={() => {
-                      mp.startRaceNow();
-                    }}
+                    onLeave={handleHomeMenu}
                   />
                 ) : (
                   <div className="space-y-6">
@@ -1185,9 +1177,6 @@ function AppBody() {
                         onJoin={handleJoinSubmit}
                         isLoading={mp.isConnecting}
                         errorMsg={mp.error}
-                        setError={(err) => {
-                          mp.setError(err);
-                        }}
                       />
                     )}
                   </div>
@@ -1203,7 +1192,7 @@ function AppBody() {
             <ProtectedRoute allowAndroidGuest allowedRoles={["user", "admin", "broadcaster"]}>
               <RacingCanvasUnit
                 settings={settings}
-                phase={phase}
+                phase={phase === "multiplayer_lobby" ? "menu" : phase}
                 timeOfDay={timeOfDay}
                 setTimeOfDay={setTimeOfDay}
                 weather={weather}
